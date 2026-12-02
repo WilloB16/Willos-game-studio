@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#f7eaff">
+<title>Draw Your Customer!</title>
+<style>
+:root{--ink:#332747;--pink:#ff8fbd;--purple:#8e6bd6;--paper:#fffdf9;--mint:#b8f0dc}
+*{box-sizing:border-box}
+body{margin:0;background:linear-gradient(135deg,#f8eaff,#e7f8ff);color:var(--ink);font-family:system-ui,-apple-system,Segoe UI,sans-serif;min-height:100vh}
+header{text-align:center;padding:22px 14px 12px}
+h1{font-size:clamp(2rem,6vw,3.3rem);margin:0;color:#7855b8;letter-spacing:-1.5px}
+header p{margin:6px 0 0}
+main{width:min(1100px,94vw);margin:12px auto 36px;display:grid;grid-template-columns:minmax(230px,.8fr) minmax(300px,1.4fr);gap:18px}
+.panel{background:#ffffffdf;border:2px solid #fff;border-radius:24px;padding:18px;box-shadow:0 8px 25px #5e47831a}
+.customer{text-align:center}
+.avatar{width:150px;height:150px;margin:8px auto 12px;border-radius:50%;display:grid;place-items:center;background:#fff0f7;border:5px solid white;font-size:78px;box-shadow:0 4px 14px #8e6bd633}
+.customer h2{margin:4px 0}
+.request{background:#f4efff;border-radius:14px;padding:12px;margin:12px 0}
+.stats{display:flex;justify-content:center;gap:18px;font-weight:700;margin:12px 0}
+button,select{font:inherit;border:0;border-radius:14px;padding:11px 15px;background:#8e6bd6;color:white;font-weight:700;cursor:pointer}
+button:hover{filter:brightness(1.06);transform:translateY(-1px)}
+button.secondary{background:#f4eaff;color:#64469d}
+button:focus-visible,select:focus-visible,canvas:focus-visible{outline:3px solid #ff8fbd;outline-offset:3px}
+.toolbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:10px 0}
+.toolbar label{font-weight:700}
+input[type=color]{width:42px;height:40px;border:0;background:none;cursor:pointer}
+input[type=range]{width:100px;accent-color:#8e6bd6}
+.canvas-wrap{background:#fff;border:3px dashed #d9c7f5;border-radius:18px;overflow:hidden;touch-action:none}
+canvas{display:block;width:100%;height:auto;aspect-ratio:4/3;touch-action:none;cursor:crosshair}
+.hint{font-size:.9rem;color:#71677d}
+#message{min-height:28px;font-weight:700;color:#6b4aa7;margin:12px 0 0}
+.mode{display:flex;gap:8px;flex-wrap:wrap}
+.mode button.active{background:#ff8fbd;color:#512541}
+footer{text-align:center;padding:0 12px 25px;color:#756b80;font-size:.85rem}
+@media(max-width:720px){main{grid-template-columns:1fr}.avatar{width:125px;height:125px;font-size:65px}.panel{padding:15px}}
+</style>
+</head>
+<body>
+<header><h1>🎨 Draw Your Customer!</h1><p>Your art studio is open. Let's make some masterpieces!</p></header>
+<main>
+<section class="panel customer">
+  <div class="stats"><span>⭐ <span id="stars">0</span></span><span>🪙 <span id="coins">0</span></span></div>
+  <div class="avatar" id="avatar" aria-label="Customer portrait">🧑‍🎨</div>
+  <h2 id="customerName">Alex</h2>
+  <p id="customerMood">A new customer has arrived!</p>
+  <div class="request"><strong>Customer request</strong><p id="request">“Please draw me smiling!”</p></div>
+  <button id="nextCustomer">Next customer ➜</button>
+  <p class="hint">Finish your drawing and show the customer your art!</p>
+</section>
+<section class="panel">
+  <h2 style="margin:0">Your drawing desk ✏️</h2>
+  <p class="hint">Choose a mode, then draw in the white space with your finger or mouse.</p>
+  <div class="mode"><button id="freehand" class="active">Freehand</button><button id="guided" class="secondary">Guided</button></div>
+  <div class="toolbar">
+    <label for="color">Color</label><input id="color" type="color" value="#49356f">
+    <label for="size">Pencil size</label><input id="size" type="range" min="2" max="24" value="5">
+    <button id="eraser" class="secondary">Eraser</button>
+    <button id="clear" class="secondary">Clear</button>
+  </div>
+  <div class="canvas-wrap"><canvas id="drawing" width="800" height="600" aria-label="Drawing area"></canvas></div>
+  <div class="toolbar"><button id="submit">I'm finished! ⭐</button></div>
+  <p id="message" role="status" aria-live="polite">Your canvas is ready!</p>
+  <p class="hint" id="modeHint">Freehand mode: draw anything you like.</p>
+</section>
+</main>
+<footer>Made with imagination 💜</footer>
+<script>
+const $=id=>document.getElementById(id);
+const canvas=$('drawing'),ctx=canvas.getContext('2d');
+const customers=[
+ {name:'Alex',emoji:'🧑‍🎨',mood:'A cheerful artist stopped by!',request:'“Please draw me smiling!”'},
+ {name:'Mia',emoji:'👩‍🦰',mood:'Mia loves colorful things!',request:'“Can you draw my favorite flower?”'},
+ {name:'Sam',emoji:'🧑🏽',mood:'Sam is ready for a portrait!',request:'“I would love a picture of me!”'},
+ {name:'Ruby',emoji:'👩🏻‍🦱',mood:'Ruby brought a big smile!',request:'“Please add a little star somewhere!”'},
+ {name:'Kai',emoji:'🧑🏻‍🦱',mood:'Kai likes imaginative art!',request:'“Can you make my portrait magical?”'}
+];
+let customerIndex=0,stars=0,coins=0,drawing=false,last=null,mode='freehand',erasing=false,hasDrawn=false;
+function paper(){ctx.fillStyle='#fff';ctx.fillRect(0,0,canvas.width,canvas.height)}
+paper();
+function setMode(next){mode=next;$('freehand').classList.toggle('active',next==='freehand');$('guided').classList.toggle('active',next==='guided');$('guided').classList.toggle('secondary',next!=='guided');$('freehand').classList.toggle('secondary',next!=='freehand');$('modeHint').textContent=next==='guided'?'Guided mode: use the faint example as inspiration, then draw over it.':'Freehand mode: draw anything you like.';paper();hasDrawn=false;if(next==='guided')drawGuide()}
+function drawGuide(){ctx.save();ctx.globalAlpha=.18;ctx.strokeStyle='#8e6bd6';ctx.lineWidth=9;ctx.lineCap='round';ctx.beginPath();ctx.arc(400,250,115,0,Math.PI*2);ctx.stroke();ctx.beginPath();ctx.arc(360,225,9,0,Math.PI*2);ctx.arc(440,225,9,0,Math.PI*2);ctx.stroke();ctx.beginPath();ctx.arc(400,270,48,.15,Math.PI-.15);ctx.stroke();ctx.restore()}
+function pos(e){const r=canvas.getBoundingClientRect();return{x:(e.clientX-r.left)*canvas.width/r.width,y:(e.clientY-r.top)*canvas.height/r.height}}
+canvas.addEventListener('pointerdown',e=>{drawing=true;last=pos(e);canvas.setPointerCapture(e.pointerId);hasDrawn=true});
+canvas.addEventListener('pointermove',e=>{if(!drawing)return;const p=pos(e);ctx.beginPath();ctx.moveTo(last.x,last.y);ctx.lineTo(p.x,p.y);ctx.lineWidth=Number($('size').value);ctx.lineCap='round';ctx.lineJoin='round';ctx.strokeStyle=erasing?'#ffffff':$('color').value;ctx.stroke();last=p});
+function stop(){drawing=false;last=null}
+canvas.addEventListener('pointerup',stop);canvas.addEventListener('pointercancel',stop);
+$('freehand').onclick=()=>setMode('freehand');$('guided').onclick=()=>setMode('guided');
+$('eraser').onclick=()=>{erasing=!erasing;$('eraser').textContent=erasing?'Pencil':'Eraser'};
+$('clear').onclick=()=>{paper();hasDrawn=false;if(mode==='guided')drawGuide();$('message').textContent='Fresh page! Start drawing again.'};
+$('nextCustomer').onclick=()=>{customerIndex=(customerIndex+1)%customers.length;const c=customers[customerIndex];$('avatar').textContent=c.emoji;$('customerName').textContent=c.name;$('customerMood').textContent=c.mood;$('request').textContent=c.request;$('message').textContent=c.name+' is excited to see your art!';paper();hasDrawn=false;if(mode==='guided')drawGuide()};
+$('submit').onclick=()=>{if(!hasDrawn){$('message').textContent='Try adding a little drawing first!';return}stars+=1;coins+=5;$('stars').textContent=stars;$('coins').textContent=coins;$('message').textContent='Your customer loves that you made art! +1 ⭐ and +5 🪙';};
+</script>
+</body>
+</html>
