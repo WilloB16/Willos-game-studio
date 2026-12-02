@@ -79,23 +79,23 @@ const customers=[
  {name:'Ruby',emoji:'👩🏻‍🦱',mood:'Ruby brought a big smile!',request:'“Please add a little star somewhere!”'},
  {name:'Kai',emoji:'🧑🏻‍🦱',mood:'Kai likes imaginative art!',request:'“Can you make my portrait magical?”'}
 ];
-let customerIndex=0,stars=0,coins=0,drawing=false,last=null,mode='freehand',erasing=false,hasDrawn=false;
+let customerIndex=0,stars=0,coins=0,drawing=false,last=null,mode='freehand',erasing=false,hasDrawn=false,served=false;
 function welcomeCustomer(){const avatar=$('avatar');avatar.classList.remove('arrive');void avatar.offsetWidth;avatar.classList.add('arrive')}
 function paper(){ctx.fillStyle='#fff';ctx.fillRect(0,0,canvas.width,canvas.height)}
 paper();
 function setMode(next){mode=next;$('freehand').classList.toggle('active',next==='freehand');$('guided').classList.toggle('active',next==='guided');$('guided').classList.toggle('secondary',next!=='guided');$('freehand').classList.toggle('secondary',next!=='freehand');$('modeHint').textContent=next==='guided'?'Guided mode: use the faint example as inspiration, then draw over it.':'Freehand mode: draw anything you like.';paper();hasDrawn=false;if(next==='guided')drawGuide()}
 function drawGuide(){ctx.save();ctx.globalAlpha=.18;ctx.strokeStyle='#8e6bd6';ctx.lineWidth=9;ctx.lineCap='round';ctx.beginPath();ctx.arc(400,250,115,0,Math.PI*2);ctx.stroke();ctx.beginPath();ctx.arc(360,225,9,0,Math.PI*2);ctx.arc(440,225,9,0,Math.PI*2);ctx.stroke();ctx.beginPath();ctx.arc(400,270,48,.15,Math.PI-.15);ctx.stroke();ctx.restore()}
 function pos(e){const r=canvas.getBoundingClientRect();return{x:(e.clientX-r.left)*canvas.width/r.width,y:(e.clientY-r.top)*canvas.height/r.height}}
-canvas.addEventListener('pointerdown',e=>{drawing=true;last=pos(e);canvas.setPointerCapture(e.pointerId);hasDrawn=true});
-canvas.addEventListener('pointermove',e=>{if(!drawing)return;const p=pos(e);ctx.beginPath();ctx.moveTo(last.x,last.y);ctx.lineTo(p.x,p.y);ctx.lineWidth=Number($('size').value);ctx.lineCap='round';ctx.lineJoin='round';ctx.strokeStyle=erasing?'#ffffff':$('color').value;ctx.stroke();last=p});
+canvas.addEventListener('pointerdown',e=>{if(served)return;drawing=true;last=pos(e);canvas.setPointerCapture(e.pointerId);hasDrawn=true});
+canvas.addEventListener('pointermove',e=>{if(!drawing||served)return;const p=pos(e);ctx.beginPath();ctx.moveTo(last.x,last.y);ctx.lineTo(p.x,p.y);ctx.lineWidth=Number($('size').value);ctx.lineCap='round';ctx.lineJoin='round';ctx.strokeStyle=erasing?'#ffffff':$('color').value;ctx.stroke();last=p});
 function stop(){drawing=false;last=null}
 canvas.addEventListener('pointerup',stop);canvas.addEventListener('pointercancel',stop);
 $('freehand').onclick=()=>setMode('freehand');$('guided').onclick=()=>setMode('guided');
 $('eraser').onclick=()=>{erasing=!erasing;$('eraser').textContent=erasing?'Pencil':'Eraser'};
-$('clear').onclick=()=>{paper();hasDrawn=false;if(mode==='guided')drawGuide();$('message').textContent='Fresh page! Start drawing again.'};
-$('nextCustomer').onclick=()=>{customerIndex=(customerIndex+1)%customers.length;const c=customers[customerIndex];$('avatar').textContent=c.emoji;welcomeCustomer();$('customerName').textContent=c.name;$('customerMood').textContent=c.mood;$('request').textContent=c.request;$('message').textContent=c.name+' is excited to see your art!';paper();hasDrawn=false;if(mode==='guided')drawGuide()};
+$('clear').onclick=()=>{if(served)return;paper();hasDrawn=false;if(mode==='guided')drawGuide();$('message').textContent='Fresh page! Start drawing again.'};
+$('nextCustomer').onclick=()=>{customerIndex=(customerIndex+1)%customers.length;const c=customers[customerIndex];served=false;$('submit').disabled=false;$('submit').textContent="I'm finished! ⭐";$('avatar').textContent=c.emoji;welcomeCustomer();$('customerName').textContent=c.name;$('customerMood').textContent=c.mood;$('request').textContent=c.request;$('message').textContent=c.name+' is excited to see your art!';paper();hasDrawn=false;if(mode==='guided')drawGuide()};
 welcomeCustomer();
-$('submit').onclick=()=>{if(!hasDrawn){$('message').textContent='Try adding a little drawing first!';return}stars+=1;coins+=5;$('stars').textContent=stars;$('coins').textContent=coins;$('message').textContent='Your customer loves that you made art! +1 ⭐ and +5 🪙';};
+$('submit').onclick=()=>{if(served){$('message').textContent='This customer has already seen your masterpiece. Tap Next customer!';return}if(!hasDrawn){$('message').textContent='Try adding a little drawing first!';return}served=true;stars+=1;coins+=5;$('stars').textContent=stars;$('coins').textContent=coins;$('submit').disabled=true;$('submit').textContent='Customer served! ✓';$('message').textContent='Amazing work! '+$('customerName').textContent+' loves your art! +1 ⭐ and +5 🪙. Tap Next customer to keep playing.'};
 </script>
 </body>
 </html>
