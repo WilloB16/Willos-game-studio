@@ -16,6 +16,9 @@ main{width:min(1100px,94vw);margin:12px auto 36px;display:grid;grid-template-col
 .panel{background:#ffffffdf;border:2px solid #fff;border-radius:24px;padding:18px;box-shadow:0 8px 25px #5e47831a}
 .customer{text-align:center}
 .avatar{width:150px;height:150px;margin:8px auto 12px;border-radius:50%;display:grid;place-items:center;background:#fff0f7;border:5px solid white;font-size:78px;box-shadow:0 4px 14px #8e6bd633}
+@keyframes customerWalkIn{0%{transform:translateX(-180px);opacity:0}65%{transform:translateX(12px);opacity:1}82%{transform:translateX(-5px)}100%{transform:translateX(0);opacity:1}}
+.avatar.arrive{animation:customerWalkIn .75s ease-out both}
+@media(prefers-reduced-motion:reduce){.avatar.arrive{animation:none}}
 .customer h2{margin:4px 0}
 .request{background:#f4efff;border-radius:14px;padding:12px;margin:12px 0}
 .stats{display:flex;justify-content:center;gap:18px;font-weight:700;margin:12px 0}
@@ -77,6 +80,7 @@ const customers=[
  {name:'Kai',emoji:'🧑🏻‍🦱',mood:'Kai likes imaginative art!',request:'“Can you make my portrait magical?”'}
 ];
 let customerIndex=0,stars=0,coins=0,drawing=false,last=null,mode='freehand',erasing=false,hasDrawn=false;
+function welcomeCustomer(){const avatar=$('avatar');avatar.classList.remove('arrive');void avatar.offsetWidth;avatar.classList.add('arrive')}
 function paper(){ctx.fillStyle='#fff';ctx.fillRect(0,0,canvas.width,canvas.height)}
 paper();
 function setMode(next){mode=next;$('freehand').classList.toggle('active',next==='freehand');$('guided').classList.toggle('active',next==='guided');$('guided').classList.toggle('secondary',next!=='guided');$('freehand').classList.toggle('secondary',next!=='freehand');$('modeHint').textContent=next==='guided'?'Guided mode: use the faint example as inspiration, then draw over it.':'Freehand mode: draw anything you like.';paper();hasDrawn=false;if(next==='guided')drawGuide()}
@@ -89,7 +93,8 @@ canvas.addEventListener('pointerup',stop);canvas.addEventListener('pointercancel
 $('freehand').onclick=()=>setMode('freehand');$('guided').onclick=()=>setMode('guided');
 $('eraser').onclick=()=>{erasing=!erasing;$('eraser').textContent=erasing?'Pencil':'Eraser'};
 $('clear').onclick=()=>{paper();hasDrawn=false;if(mode==='guided')drawGuide();$('message').textContent='Fresh page! Start drawing again.'};
-$('nextCustomer').onclick=()=>{customerIndex=(customerIndex+1)%customers.length;const c=customers[customerIndex];$('avatar').textContent=c.emoji;$('customerName').textContent=c.name;$('customerMood').textContent=c.mood;$('request').textContent=c.request;$('message').textContent=c.name+' is excited to see your art!';paper();hasDrawn=false;if(mode==='guided')drawGuide()};
+$('nextCustomer').onclick=()=>{customerIndex=(customerIndex+1)%customers.length;const c=customers[customerIndex];$('avatar').textContent=c.emoji;welcomeCustomer();$('customerName').textContent=c.name;$('customerMood').textContent=c.mood;$('request').textContent=c.request;$('message').textContent=c.name+' is excited to see your art!';paper();hasDrawn=false;if(mode==='guided')drawGuide()};
+welcomeCustomer();
 $('submit').onclick=()=>{if(!hasDrawn){$('message').textContent='Try adding a little drawing first!';return}stars+=1;coins+=5;$('stars').textContent=stars;$('coins').textContent=coins;$('message').textContent='Your customer loves that you made art! +1 ⭐ and +5 🪙';};
 </script>
 </body>
