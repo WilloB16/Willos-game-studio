@@ -36,6 +36,17 @@ canvas{display:block;width:100%;height:auto;aspect-ratio:4/3;touch-action:none;c
 #message{min-height:28px;font-weight:700;color:#6b4aa7;margin:12px 0 0}
 .mode{display:flex;gap:8px;flex-wrap:wrap}
 .mode button.active{background:#ff8fbd;color:#512541}
+.shop-button{background:#ffbf5b;color:#563a16;margin-top:8px}
+.palette{display:flex;flex-wrap:wrap;gap:7px;align-items:center}
+.swatch{width:34px;height:34px;padding:0;border:3px solid #fff;box-shadow:0 0 0 1px #cbbbe2;border-radius:50%;min-width:34px}
+.swatch.selected{outline:3px solid #8e6bd6;outline-offset:2px}
+.shop-backdrop{position:fixed;inset:0;background:#241637a8;display:none;align-items:center;justify-content:center;padding:18px;z-index:10}
+.shop-backdrop.open{display:flex}
+.shop-window{width:min(520px,100%);max-height:85vh;overflow:auto;background:#fffdf9;border-radius:24px;padding:20px;box-shadow:0 15px 50px #21133355}
+.shop-item{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid #eee4f8}
+.shop-item p{margin:4px 0;color:#71677d;font-size:.9rem}
+.shop-item button{white-space:nowrap}
+.shop-item button:disabled{opacity:.55;cursor:default}
 footer{text-align:center;padding:0 12px 25px;color:#756b80;font-size:.85rem}
 @media(max-width:720px){main{grid-template-columns:1fr}.avatar{width:125px;height:125px;font-size:65px}.panel{padding:15px}}
 </style>
@@ -44,7 +55,7 @@ footer{text-align:center;padding:0 12px 25px;color:#756b80;font-size:.85rem}
 <header><h1>🎨 Draw Your Customer!</h1><p>Your art studio is open. Let's make some masterpieces!</p></header>
 <main>
 <section class="panel customer">
-  <div class="stats"><span>⭐ <span id="stars">0</span></span><span>🪙 <span id="coins">0</span></span></div>
+  <div class="stats"><span>⭐ <span id="stars">0</span></span><span>🪙 <span id="coins">0</span></span></div><button id="openShop" class="shop-button">🛍️ Art Shop</button>
   <div class="avatar" id="avatar" aria-label="Customer portrait">🧑‍🎨</div>
   <h2 id="customerName">Alex</h2>
   <p id="customerMood">A new customer has arrived!</p>
@@ -57,7 +68,7 @@ footer{text-align:center;padding:0 12px 25px;color:#756b80;font-size:.85rem}
   <p class="hint">Choose a mode, then draw in the white space with your finger or mouse.</p>
   <div class="mode"><button id="freehand" class="active">Freehand</button><button id="guided" class="secondary">Guided</button></div>
   <div class="toolbar">
-    <label for="color">Color</label><input id="color" type="color" value="#49356f">
+    <strong>Colors</strong><div id="palette" class="palette" aria-label="Available colors"></div>
     <label for="size">Pencil size</label><input id="size" type="range" min="2" max="24" value="5">
     <button id="eraser" class="secondary">Eraser</button>
     <button id="fill" class="secondary" aria-pressed="false">🪣 Color fill</button>
@@ -69,6 +80,15 @@ footer{text-align:center;padding:0 12px 25px;color:#756b80;font-size:.85rem}
   <p class="hint" id="modeHint">Freehand mode: draw anything you like.</p>
 </section>
 </main>
+<div id="shopBackdrop" class="shop-backdrop" role="dialog" aria-modal="true" aria-labelledby="shopTitle">
+ <section class="shop-window">
+  <div class="toolbar" style="justify-content:space-between"><h2 id="shopTitle" style="margin:0">🛍️ Art Shop</h2><button id="closeShop" class="secondary">Close ✕</button></div>
+  <p>Spend the coins you earn from customers on fun art upgrades!</p>
+  <p><strong>Your coins: 🪙 <span id="shopCoins">0</span></strong></p>
+  <div id="shopItems"></div>
+  <p class="hint">These are pretend game coins. No real money is used.</p>
+ </section>
+</div>
 <footer>Made with imagination 💜</footer>
 <script>
 const $=id=>document.getElementById(id);
@@ -81,6 +101,26 @@ const customers=[
  {name:'Kai',emoji:'🧑🏻‍🦱',mood:'Kai likes imaginative art!',request:'“Can you make my portrait magical?”'}
 ];
 let customerIndex=0,stars=0,coins=0,drawing=false,last=null,mode='freehand',erasing=false,fillMode=false,hasDrawn=false,served=false;
+const palettes=[
+ {id:'starter',name:'Starter',colors:['#49356f','#e85d8f','#f4a340','#4b9b85','#4c78c8','#222222']},
+ {id:'pastel',name:'Pastel Pack',price:12,colors:['#ffb8d2','#ffd6a5','#fdffb6','#caffbf','#9bf6ff','#bdb2ff','#ffc6ff','#f1c0e8']},
+ {id:'neon',name:'Neon Pack',price:18,colors:['#ff1744','#ff9100','#ffee00','#76ff03','#00e5ff','#2979ff','#d500f9','#f50057']},
+ {id:'rainbow',name:'Rainbow Pack',price:25,colors:['#ff595e','#ff924c','#ffca3a','#c5ca30','#8ac926','#52b788','#1982c4','#4267ac','#6a4c93','#b565a7']}
+];
+const upgrades=[{id:'bigbrush',name:'Mega Brush',price:20,description:'Unlocks bigger brush sizes for bold strokes.'}];
+let ownedPalettes=new Set(['starter']),maxBrush=24;
+function saveProgress(){try{localStorage.setItem('drawCustomerProgress',JSON.stringify({coins,stars,ownedPalettes:[...ownedPalettes],maxBrush}))}catch(e){}}
+function loadProgress(){try{const d=JSON.parse(localStorage.getItem('drawCustomerProgress')||'null');if(d){coins=Number(d.coins)||0;stars=Number(d.stars)||0;ownedPalettes=new Set(['starter',...(d.ownedPalettes||[])]);maxBrush=d.maxBrush===40?40:24}}catch(e){}}
+loadProgress();
+function updateStats(){$('coins').textContent=coins;$('stars').textContent=stars;$('shopCoins').textContent=coins}
+function renderPalette(){
+ const host=$('palette');host.innerHTML='';
+ palettes.filter(p=>ownedPalettes.has(p.id)).forEach(pack=>pack.colors.forEach(color=>{
+  const b=document.createElement('button');b.className='swatch';b.type='button';b.style.background=color;b.title=color;b.setAttribute('aria-label','Choose '+color);b.setAttribute('aria-pressed',String($('colorValue')?.value===color));b.onclick=()=>{selectedColor=color;renderPalette()};host.appendChild(b);
+  if(selectedColor===color)b.classList.add('selected');
+ }));
+}
+let selectedColor='#49356f';
 function welcomeCustomer(){const avatar=$('avatar');avatar.classList.remove('arrive');void avatar.offsetWidth;avatar.classList.add('arrive')}
 function paper(){ctx.fillStyle='#fff';ctx.fillRect(0,0,canvas.width,canvas.height)}
 paper();
@@ -90,7 +130,7 @@ function hexRgb(hex){const value=parseInt(hex.slice(1),16);return[(value>>16)&25
 function floodFill(x,y){
  const image=ctx.getImageData(0,0,canvas.width,canvas.height),data=image.data,w=canvas.width,h=canvas.height;
  const start=(Math.floor(y)*w+Math.floor(x))*4,base=[data[start],data[start+1],data[start+2],data[start+3]];
- const rgb=hexRgb($('color').value);
+ const rgb=hexRgb(selectedColor);
  if(base[0]===rgb[0]&&base[1]===rgb[1]&&base[2]===rgb[2])return;
  const seen=new Uint8Array(w*h),stack=[Math.floor(y)*w+Math.floor(x)],tolerance=48;
  while(stack.length){
@@ -105,16 +145,35 @@ function floodFill(x,y){
 }
 function pos(e){const r=canvas.getBoundingClientRect();return{x:(e.clientX-r.left)*canvas.width/r.width,y:(e.clientY-r.top)*canvas.height/r.height}}
 canvas.addEventListener('pointerdown',e=>{if(served)return;const p=pos(e);if(fillMode){floodFill(p.x,p.y);return}drawing=true;last=p;canvas.setPointerCapture(e.pointerId);hasDrawn=true});
-canvas.addEventListener('pointermove',e=>{if(!drawing||served)return;const p=pos(e);ctx.beginPath();ctx.moveTo(last.x,last.y);ctx.lineTo(p.x,p.y);ctx.lineWidth=Number($('size').value);ctx.lineCap='round';ctx.lineJoin='round';ctx.strokeStyle=erasing?'#ffffff':$('color').value;ctx.stroke();last=p});
+canvas.addEventListener('pointermove',e=>{if(!drawing||served)return;const p=pos(e);ctx.beginPath();ctx.moveTo(last.x,last.y);ctx.lineTo(p.x,p.y);ctx.lineWidth=Number($('size').value);ctx.lineCap='round';ctx.lineJoin='round';ctx.strokeStyle=erasing?'#ffffff':selectedColor;ctx.stroke();last=p});
 function stop(){drawing=false;last=null}
 canvas.addEventListener('pointerup',stop);canvas.addEventListener('pointercancel',stop);
 $('freehand').onclick=()=>setMode('freehand');$('guided').onclick=()=>setMode('guided');
 $('eraser').onclick=()=>{erasing=!erasing;$('eraser').textContent=erasing?'Pencil':'Eraser'};
+$('size').max=String(maxBrush);renderPalette();updateStats();
 $('fill').onclick=()=>{fillMode=!fillMode;$('fill').classList.toggle('active',fillMode);$('fill').setAttribute('aria-pressed',String(fillMode));$('fill').textContent=fillMode?'🪣 Fill on':'🪣 Color fill';$('modeHint').textContent=fillMode?'Color fill: choose a color, then tap inside a closed shape to fill it.':'Choose a mode, then draw with your finger or mouse.';canvas.style.cursor=fillMode?'cell':'crosshair'};
 $('clear').onclick=()=>{if(served)return;paper();hasDrawn=false;if(mode==='guided')drawGuide();$('message').textContent='Fresh page! Start drawing again.'};
 $('nextCustomer').onclick=()=>{customerIndex=(customerIndex+1)%customers.length;const c=customers[customerIndex];served=false;$('submit').disabled=false;$('submit').textContent="I'm finished! ⭐";$('avatar').textContent=c.emoji;welcomeCustomer();$('customerName').textContent=c.name;$('customerMood').textContent=c.mood;$('request').textContent=c.request;$('message').textContent=c.name+' is excited to see your art!';paper();hasDrawn=false;if(mode==='guided')drawGuide()};
 welcomeCustomer();
-$('submit').onclick=()=>{if(served){$('message').textContent='This customer has already seen your masterpiece. Tap Next customer!';return}if(!hasDrawn){$('message').textContent='Try adding a little drawing first!';return}served=true;stars+=1;coins+=5;$('stars').textContent=stars;$('coins').textContent=coins;$('submit').disabled=true;$('submit').textContent='Customer served! ✓';$('message').textContent='Amazing work! '+$('customerName').textContent+' loves your art! +1 ⭐ and +5 🪙. Tap Next customer to keep playing.'};
+function renderShop(){
+ const host=$('shopItems');host.innerHTML='';
+ [...palettes.filter(p=>p.id!=='starter'),...upgrades].forEach(item=>{
+  const owned=item.id==='bigbrush'?maxBrush>24:ownedPalettes.has(item.id);
+  const row=document.createElement('div');row.className='shop-item';
+  const info=document.createElement('div');const title=document.createElement('strong');title.textContent=item.name;const desc=document.createElement('p');desc.textContent=item.description||(item.colors.length+' new colors to use in your drawings.');info.append(title,desc);
+  const btn=document.createElement('button');btn.textContent=owned?'Owned ✓':'🪙 '+item.price;btn.disabled=owned;btn.onclick=()=>{
+   if(coins<item.price){$('message').textContent='You need '+(item.price-coins)+' more coins for '+item.name+'.';return}
+   coins-=item.price;if(item.id==='bigbrush'){maxBrush=40;$('size').max='40'}else ownedPalettes.add(item.id);
+   saveProgress();updateStats();renderPalette();renderShop();$('message').textContent='You unlocked '+item.name+'! Have fun creating!';
+  };
+  row.append(info,btn);host.appendChild(row);
+ });
+}
+$('openShop').onclick=()=>{$('shopBackdrop').classList.add('open');renderShop()};
+$('closeShop').onclick=()=>{$('shopBackdrop').classList.remove('open')};
+$('shopBackdrop').addEventListener('click',e=>{if(e.target===$('shopBackdrop'))$('shopBackdrop').classList.remove('open')});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')$('shopBackdrop').classList.remove('open')});
+$('submit').onclick=()=>{if(served){$('message').textContent='This customer has already seen your masterpiece. Tap Next customer!';return}if(!hasDrawn){$('message').textContent='Try adding a little drawing first!';return}served=true;stars+=1;coins+=5;saveProgress();updateStats();$('submit').disabled=true;$('submit').textContent='Customer served! ✓';$('message').textContent='Amazing work! '+$('customerName').textContent+' loves your art! +1 ⭐ and +5 🪙. Tap Next customer to keep playing.'};
 </script>
 </body>
 </html>
