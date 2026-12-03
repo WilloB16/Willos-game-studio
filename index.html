@@ -60,6 +60,7 @@ footer{text-align:center;padding:0 12px 25px;color:#756b80;font-size:.85rem}
     <label for="color">Color</label><input id="color" type="color" value="#49356f">
     <label for="size">Pencil size</label><input id="size" type="range" min="2" max="24" value="5">
     <button id="eraser" class="secondary">Eraser</button>
+    <button id="fill" class="secondary" aria-pressed="false">🪣 Color fill</button>
     <button id="clear" class="secondary">Clear</button>
   </div>
   <div class="canvas-wrap"><canvas id="drawing" width="800" height="600" aria-label="Drawing area"></canvas></div>
@@ -79,19 +80,37 @@ const customers=[
  {name:'Ruby',emoji:'👩🏻‍🦱',mood:'Ruby brought a big smile!',request:'“Please add a little star somewhere!”'},
  {name:'Kai',emoji:'🧑🏻‍🦱',mood:'Kai likes imaginative art!',request:'“Can you make my portrait magical?”'}
 ];
-let customerIndex=0,stars=0,coins=0,drawing=false,last=null,mode='freehand',erasing=false,hasDrawn=false,served=false;
+let customerIndex=0,stars=0,coins=0,drawing=false,last=null,mode='freehand',erasing=false,fillMode=false,hasDrawn=false,served=false;
 function welcomeCustomer(){const avatar=$('avatar');avatar.classList.remove('arrive');void avatar.offsetWidth;avatar.classList.add('arrive')}
 function paper(){ctx.fillStyle='#fff';ctx.fillRect(0,0,canvas.width,canvas.height)}
 paper();
 function setMode(next){mode=next;$('freehand').classList.toggle('active',next==='freehand');$('guided').classList.toggle('active',next==='guided');$('guided').classList.toggle('secondary',next!=='guided');$('freehand').classList.toggle('secondary',next!=='freehand');$('modeHint').textContent=next==='guided'?'Guided mode: use the faint example as inspiration, then draw over it.':'Freehand mode: draw anything you like.';paper();hasDrawn=false;if(next==='guided')drawGuide()}
-function drawGuide(){ctx.save();ctx.globalAlpha=.18;ctx.strokeStyle='#8e6bd6';ctx.lineWidth=9;ctx.lineCap='round';ctx.beginPath();ctx.arc(400,250,115,0,Math.PI*2);ctx.stroke();ctx.beginPath();ctx.arc(360,225,9,0,Math.PI*2);ctx.arc(440,225,9,0,Math.PI*2);ctx.stroke();ctx.beginPath();ctx.arc(400,270,48,.15,Math.PI-.15);ctx.stroke();ctx.restore()}
+function drawGuide(){ctx.save();ctx.globalAlpha=.72;ctx.strokeStyle='#8e6bd6';ctx.lineWidth=9;ctx.lineCap='round';ctx.beginPath();ctx.arc(400,250,115,0,Math.PI*2);ctx.stroke();ctx.beginPath();ctx.arc(360,225,9,0,Math.PI*2);ctx.arc(440,225,9,0,Math.PI*2);ctx.stroke();ctx.beginPath();ctx.arc(400,270,48,.15,Math.PI-.15);ctx.stroke();ctx.restore()}
+function hexRgb(hex){const value=parseInt(hex.slice(1),16);return[(value>>16)&255,(value>>8)&255,value&255]}
+function floodFill(x,y){
+ const image=ctx.getImageData(0,0,canvas.width,canvas.height),data=image.data,w=canvas.width,h=canvas.height;
+ const start=(Math.floor(y)*w+Math.floor(x))*4,base=[data[start],data[start+1],data[start+2],data[start+3]];
+ const rgb=hexRgb($('color').value);
+ if(base[0]===rgb[0]&&base[1]===rgb[1]&&base[2]===rgb[2])return;
+ const seen=new Uint8Array(w*h),stack=[Math.floor(y)*w+Math.floor(x)],tolerance=48;
+ while(stack.length){
+  const p=stack.pop();if(p<0||p>=w*h||seen[p])continue;seen[p]=1;
+  const i=p*4;
+  if(Math.abs(data[i]-base[0])>tolerance||Math.abs(data[i+1]-base[1])>tolerance||Math.abs(data[i+2]-base[2])>tolerance||Math.abs(data[i+3]-base[3])>tolerance)continue;
+  data[i]=rgb[0];data[i+1]=rgb[1];data[i+2]=rgb[2];data[i+3]=255;
+  if(p%w>0)stack.push(p-1);if(p%w<w-1)stack.push(p+1);
+  if(p>=w)stack.push(p-w);if(p<w*(h-1))stack.push(p+w);
+ }
+ ctx.putImageData(image,0,0);hasDrawn=true;
+}
 function pos(e){const r=canvas.getBoundingClientRect();return{x:(e.clientX-r.left)*canvas.width/r.width,y:(e.clientY-r.top)*canvas.height/r.height}}
-canvas.addEventListener('pointerdown',e=>{if(served)return;drawing=true;last=pos(e);canvas.setPointerCapture(e.pointerId);hasDrawn=true});
+canvas.addEventListener('pointerdown',e=>{if(served)return;const p=pos(e);if(fillMode){floodFill(p.x,p.y);return}drawing=true;last=p;canvas.setPointerCapture(e.pointerId);hasDrawn=true});
 canvas.addEventListener('pointermove',e=>{if(!drawing||served)return;const p=pos(e);ctx.beginPath();ctx.moveTo(last.x,last.y);ctx.lineTo(p.x,p.y);ctx.lineWidth=Number($('size').value);ctx.lineCap='round';ctx.lineJoin='round';ctx.strokeStyle=erasing?'#ffffff':$('color').value;ctx.stroke();last=p});
 function stop(){drawing=false;last=null}
 canvas.addEventListener('pointerup',stop);canvas.addEventListener('pointercancel',stop);
 $('freehand').onclick=()=>setMode('freehand');$('guided').onclick=()=>setMode('guided');
 $('eraser').onclick=()=>{erasing=!erasing;$('eraser').textContent=erasing?'Pencil':'Eraser'};
+$('fill').onclick=()=>{fillMode=!fillMode;$('fill').classList.toggle('active',fillMode);$('fill').setAttribute('aria-pressed',String(fillMode));$('fill').textContent=fillMode?'🪣 Fill on':'🪣 Color fill';$('modeHint').textContent=fillMode?'Color fill: choose a color, then tap inside a closed shape to fill it.':'Choose a mode, then draw with your finger or mouse.';canvas.style.cursor=fillMode?'cell':'crosshair'};
 $('clear').onclick=()=>{if(served)return;paper();hasDrawn=false;if(mode==='guided')drawGuide();$('message').textContent='Fresh page! Start drawing again.'};
 $('nextCustomer').onclick=()=>{customerIndex=(customerIndex+1)%customers.length;const c=customers[customerIndex];served=false;$('submit').disabled=false;$('submit').textContent="I'm finished! ⭐";$('avatar').textContent=c.emoji;welcomeCustomer();$('customerName').textContent=c.name;$('customerMood').textContent=c.mood;$('request').textContent=c.request;$('message').textContent=c.name+' is excited to see your art!';paper();hasDrawn=false;if(mode==='guided')drawGuide()};
 welcomeCustomer();
