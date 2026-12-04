@@ -12,6 +12,9 @@ body{margin:0;background:linear-gradient(135deg,#f8eaff,#e7f8ff);color:var(--ink
 header{text-align:center;padding:22px 14px 12px}.site-header{position:relative;padding-right:130px;padding-left:130px}.site-header .shop-button{position:absolute;right:16px;top:18px;margin:0}@media(max-width:520px){.site-header{padding:68px 10px 12px}.site-header .shop-button{top:10px;right:10px}}
 h1{font-size:clamp(2rem,6vw,3.3rem);margin:0;color:#7855b8;letter-spacing:-1.5px}
 header p{margin:6px 0 0}
+.draw-count{display:inline-flex;align-items:center;gap:6px;margin-top:9px;padding:7px 14px;border-radius:999px;background:#fff8d9;color:#654b20;border:1px solid #f3dfa1;font-size:.95rem;box-shadow:0 3px 10px #5e478312}
+.draw-count strong{font-size:1.08rem;color:#8a5b12}
+@media(max-width:520px){.draw-count{margin-top:8px}}
 main{width:min(1100px,94vw);margin:12px auto 36px;display:grid;grid-template-columns:minmax(230px,.8fr) minmax(300px,1.4fr);gap:18px}
 .panel{background:#ffffffdf;border:2px solid #fff;border-radius:24px;padding:18px;box-shadow:0 8px 25px #5e47831a}
 .customer{text-align:center}
@@ -52,7 +55,7 @@ footer{text-align:center;padding:0 12px 25px;color:#756b80;font-size:.85rem}
 </style>
 </head>
 <body>
-<header class="site-header"><h1>🎨 Draw Your Customer!</h1><p>Your art studio is open. Let's make some masterpieces!</p><button id="openShop" class="shop-button">🛍️ Shop</button></header>
+<header class="site-header"><h1>🎨 Draw Your Customer!</h1><p>Your art studio is open. Let's make some masterpieces!</p><div class="draw-count">🖼️ Characters drawn: <strong id="charactersDrawn">0</strong></div><button id="openShop" class="shop-button">🛍️ Shop</button></header>
 <main>
 <section class="panel customer">
   <div class="stats"><span>⭐ <span id="stars">0</span></span><span>🪙 <span id="coins">0</span></span></div>
@@ -100,7 +103,7 @@ const customers=[
  {name:'Ruby',emoji:'👩🏻‍🦱',mood:'Ruby brought a big smile!',request:'“Please add a little star somewhere!”'},
  {name:'Kai',emoji:'🧑🏻‍🦱',mood:'Kai likes imaginative art!',request:'“Can you make my portrait magical?”'}
 ];
-let customerIndex=0,stars=0,coins=0,drawing=false,last=null,mode='freehand',erasing=false,fillMode=false,hasDrawn=false,served=false;
+let customerIndex=0,stars=0,coins=0,charactersDrawn=0,drawing=false,last=null,mode='freehand',erasing=false,fillMode=false,hasDrawn=false,served=false;
 const palettes=[
  {id:'starter',name:'Starter',colors:['#49356f','#e85d8f','#f4a340','#4b9b85','#4c78c8','#222222']},
  {id:'pastel',name:'Pastel Pack',price:12,colors:['#ffb8d2','#ffd6a5','#fdffb6','#caffbf','#9bf6ff','#bdb2ff','#ffc6ff','#f1c0e8']},
@@ -109,10 +112,10 @@ const palettes=[
 ];
 const upgrades=[{id:'bigbrush',name:'Mega Brush',price:20,description:'Unlocks bigger brush sizes for bold strokes.'}];
 let ownedPalettes=new Set(['starter']),maxBrush=24;
-function saveProgress(){try{localStorage.setItem('drawCustomerProgress',JSON.stringify({coins,stars,ownedPalettes:[...ownedPalettes],maxBrush}))}catch(e){}}
-function loadProgress(){try{const d=JSON.parse(localStorage.getItem('drawCustomerProgress')||'null');if(d){coins=Number(d.coins)||0;stars=Number(d.stars)||0;ownedPalettes=new Set(['starter',...(d.ownedPalettes||[])]);maxBrush=d.maxBrush===40?40:24}}catch(e){}}
+function saveProgress(){try{localStorage.setItem('drawCustomerProgress',JSON.stringify({coins,stars,charactersDrawn,ownedPalettes:[...ownedPalettes],maxBrush}))}catch(e){}}
+function loadProgress(){try{const d=JSON.parse(localStorage.getItem('drawCustomerProgress')||'null');if(d){coins=Number(d.coins)||0;stars=Number(d.stars)||0;charactersDrawn=Number(d.charactersDrawn)||0;ownedPalettes=new Set(['starter',...(d.ownedPalettes||[])]);maxBrush=d.maxBrush===40?40:24}}catch(e){}}
 loadProgress();
-function updateStats(){$('coins').textContent=coins;$('stars').textContent=stars;$('shopCoins').textContent=coins}
+function updateStats(){$('coins').textContent=coins;$('stars').textContent=stars;$('shopCoins').textContent=coins;$('charactersDrawn').textContent=charactersDrawn}
 function renderPalette(){
  const host=$('palette');host.innerHTML='';
  palettes.filter(p=>ownedPalettes.has(p.id)).forEach(pack=>pack.colors.forEach(color=>{
@@ -173,7 +176,7 @@ $('openShop').onclick=()=>{$('shopBackdrop').classList.add('open');renderShop()}
 $('closeShop').onclick=()=>{$('shopBackdrop').classList.remove('open')};
 $('shopBackdrop').addEventListener('click',e=>{if(e.target===$('shopBackdrop'))$('shopBackdrop').classList.remove('open')});
 document.addEventListener('keydown',e=>{if(e.key==='Escape')$('shopBackdrop').classList.remove('open')});
-$('submit').onclick=()=>{if(served){$('message').textContent='This customer has already seen your masterpiece. Tap Next customer!';return}if(!hasDrawn){$('message').textContent='Try adding a little drawing first!';return}served=true;stars+=1;coins+=5;saveProgress();updateStats();$('submit').disabled=true;$('submit').textContent='Customer served! ✓';$('message').textContent='Amazing work! '+$('customerName').textContent+' loves your art! +1 ⭐ and +5 🪙. Tap Next customer to keep playing.'};
+$('submit').onclick=()=>{if(served){$('message').textContent='This customer has already seen your masterpiece. Tap Next customer!';return}if(!hasDrawn){$('message').textContent='Try adding a little drawing first!';return}served=true;stars+=1;coins+=5;charactersDrawn+=1;saveProgress();updateStats();$('submit').disabled=true;$('submit').textContent='Customer served! ✓';$('message').textContent='Amazing work! '+$('customerName').textContent+' loves your art! +1 ⭐ and +5 🪙. Tap Next customer to keep playing.'};
 </script>
 </body>
 </html>
