@@ -166,7 +166,7 @@ $('eraser').onclick=()=>{erasing=!erasing;$('eraser').textContent=erasing?'Penci
 $('size').max=String(maxBrush);renderPalette();updateStats();
 $('fill').onclick=()=>{fillMode=!fillMode;$('fill').classList.toggle('active',fillMode);$('fill').setAttribute('aria-pressed',String(fillMode));$('fill').textContent=fillMode?'🪣 Fill on':'🪣 Color fill';$('modeHint').textContent=fillMode?'Color fill: choose a color, then tap inside a closed shape to fill it.':'Choose a mode, then draw with your finger or mouse.';canvas.style.cursor=fillMode?'cell':'crosshair'};
 $('clear').onclick=()=>{if(served)return;paper();hasDrawn=false;if(mode==='guided')drawGuide();$('message').textContent='Fresh page! Start drawing again.'};
-$('nextCustomer').onclick=()=>{customerIndex=(customerIndex+1)%customers.length;const c=customers[customerIndex];served=false;$('submit').disabled=false;$('submit').textContent="I'm finished! ⭐";$('avatar').textContent=c.emoji;welcomeCustomer();$('customerName').textContent=c.name;$('customerMood').textContent=c.mood;$('request').textContent=c.request;$('message').textContent=c.name+' is excited to see your art!';paper();hasDrawn=false;if(mode==='guided')drawGuide()};
+$('nextCustomer').onclick=()=>{customerIndex=customerIndex===13?14:(customerIndex+1)%customers.length;const c=customers[customerIndex];served=false;$('submit').disabled=false;$('submit').textContent="I'm finished! ⭐";$('avatar').textContent=c.emoji;welcomeCustomer();$('customerName').textContent=c.name;$('customerMood').textContent=c.mood;$('request').textContent=c.request;$('message').textContent=c.name+' is excited to see your art!';paper();hasDrawn=false;if(mode==='guided')drawGuide()};
 welcomeCustomer();
 function renderShop(){
  const host=$('shopItems');host.innerHTML='';
