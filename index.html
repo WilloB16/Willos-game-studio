@@ -9,7 +9,7 @@
 :root{--ink:#332747;--pink:#ff8fbd;--purple:#8e6bd6;--paper:#fffdf9;--mint:#b8f0dc}
 *{box-sizing:border-box}
 body{margin:0;background:linear-gradient(135deg,#f8eaff,#e7f8ff);color:var(--ink);font-family:system-ui,-apple-system,Segoe UI,sans-serif;min-height:100vh}
-header{text-align:center;padding:22px 14px 12px}.site-header{position:relative;padding:64px 130px 12px}.site-header .shop-button{position:absolute;right:16px;top:18px;margin:0}.site-header .draw-count{display:flex;width:max-content;max-width:100%;justify-content:center;margin:0 auto 10px;white-space:nowrap}@media(max-width:520px){.site-header{padding:68px 10px 12px}.site-header .shop-button{top:10px;right:10px}.site-header .draw-count{margin:0 auto 10px}}
+header{text-align:center;padding:22px 14px 12px}.site-header{position:relative;padding:64px 130px 12px}.header-actions{position:absolute;right:16px;top:18px;display:flex;gap:8px;align-items:center}.site-header .shop-button,.site-header .reset-button{position:static;margin:0}.reset-button{background:#fff0f0;color:#a33b54;border-radius:999px;padding:10px 14px;font-weight:700;box-shadow:0 3px 10px #5e478312}.reset-button:hover{background:#ffe0e5}.site-header .draw-count{display:flex;width:max-content;max-width:100%;justify-content:center;margin:0 auto 10px;white-space:nowrap}@media(max-width:520px){.site-header{padding:68px 10px 12px}.header-actions{top:10px;right:10px;gap:6px}.header-actions button{padding:9px 11px;font-size:.82rem}.site-header .draw-count{margin:0 auto 10px}}
 h1{font-size:clamp(2rem,6vw,3.3rem);margin:0;color:#7855b8;letter-spacing:-1.5px}
 header p{margin:6px 0 0}
 .draw-count{display:inline-flex;align-items:center;gap:6px;margin-top:9px;padding:7px 14px;border-radius:999px;background:#fff8d9;color:#654b20;border:1px solid #f3dfa1;font-size:.95rem;box-shadow:0 3px 10px #5e478312}
@@ -55,7 +55,7 @@ footer{text-align:center;padding:0 12px 25px;color:#756b80;font-size:.85rem}
 </style>
 </head>
 <body>
-<header class="site-header"><div class="draw-count">🖼️ Characters drawn: <strong id="charactersDrawn">0</strong></div><h1>🎨 Draw Your Customer!</h1><p>Your art studio is open. Let's make some masterpieces!</p><button id="openShop" class="shop-button">🛍️ Shop</button></header>
+<header class="site-header"><div class="draw-count">🖼️ Characters drawn: <strong id="charactersDrawn">0</strong></div><h1>🎨 Draw Your Customer!</h1><p>Your art studio is open. Let's make some masterpieces!</p><div class="header-actions"><button id="openShop" class="shop-button">🛍️ Shop</button><button id="resetGame" class="reset-button" title="Reset all progress">↻ Reset</button></div></header>
 <main>
 <section class="panel customer">
   <div class="stats"><span>⭐ <span id="stars">0</span></span><span>🪙 <span id="coins">0</span></span></div>
@@ -182,6 +182,7 @@ function renderShop(){
   row.append(info,btn);host.appendChild(row);
  });
 }
+$('resetGame').onclick=()=>{if(!confirm('Reset all progress and start again at level one? Your coins, stars, characters drawn, and shop unlocks will be reset.'))return;customerIndex=0;stars=0;coins=0;charactersDrawn=0;ownedPalettes=new Set(['starter']);maxBrush=24;served=false;hasDrawn=false;selectedColor='#49356f';mode='freehand';erasing=false;fillMode=false;$('shopBackdrop').classList.remove('open');$('submit').disabled=false;$('submit').textContent="I'm finished! ⭐";$('avatar').textContent=customers[0].emoji;welcomeCustomer();$('customerName').textContent=customers[0].name;$('customerMood').textContent=customers[0].mood;$('request').textContent=customers[0].request;$('message').textContent='Welcome back! Your studio is at level one.';$('freehand').classList.add('active');$('freehand').classList.remove('secondary');$('guided').classList.remove('active');$('guided').classList.add('secondary');$('eraser').textContent='Eraser';$('size').max='24';$('size').value='5';$('fill').classList.remove('active');$('modeHint').textContent='Freehand mode: draw anything you like.';$('fill').setAttribute('aria-pressed','false');$('fill').textContent='🪣 Color fill';$('eraser').classList.remove('active');canvas.style.cursor='crosshair';paper();renderPalette();updateStats();saveProgress();};
 $('openShop').onclick=()=>{$('shopBackdrop').classList.add('open');renderShop()};
 $('closeShop').onclick=()=>{$('shopBackdrop').classList.remove('open')};
 $('shopBackdrop').addEventListener('click',e=>{if(e.target===$('shopBackdrop'))$('shopBackdrop').classList.remove('open')});
